@@ -12,7 +12,7 @@ set s
 undef ud
 fstk_add fa
 fstk_discard fd
-fstk_popgoto fg
+fstk_popdiscardgoto fg
 fstk_pop fp
 to_string tstr
 parse prs
