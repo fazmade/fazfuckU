@@ -425,7 +425,7 @@ namespace fazfucku
                         setvar(line[1], ((string)getvar(line[2])).ToLowerInvariant());
                         break;
                     case "str_up": //string_upper
-                        setvar(line[1], ((string)getvar(line[2])).ToLowerInvariant());
+                        setvar(line[1], ((string)getvar(line[2])).ToUpperInvariant());
                         break;
                     case "str_sub": //string_substring
                         setvar(line[1], ((string)getvar(line[2])).Substring((int)getvar(line[3]), (int)getvar(line[4])));
@@ -491,7 +491,7 @@ namespace fazfucku
 
                     //COMSOEL?!
                     case "cons_gtline":
-                        Console.Write((string)getvar(line[2]));
+                        //Console.Write((string)getvar(line[2]));
                         setvar(line[1], Console.ReadLine());
                         break;
                     case "cons_cheesc":

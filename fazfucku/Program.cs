@@ -190,6 +190,10 @@ namespace fazfucku
                                         case "noln":
                                             compilah.includelinenumbers = false;
                                             break;
+                                        case "erroroutput":
+                                        case "erut":
+                                            compilah.erroroutput = true;
+                                            break;
                                         default:
                                             Console.WriteLine(input[i] + " is not a valid compile setting!");
                                             break;
@@ -314,8 +318,6 @@ namespace fazfucku
                                 funnywindowssound(soundeffect.win); //it's the best part of the vs build process bro!
                                 break;
                             }
-                            else
-                                Console.WriteLine("compiled file was empty!!");
                             funnywindowssound(soundeffect.bigerrorbro);
                             break;
                         }
@@ -482,6 +484,7 @@ namespace fazfucku
                                     Console.WriteLine(". listcompileinfostuff: outputs all of the things added by the compile infoes before compiling.");
                                     Console.WriteLine(". nofunctions/nofunc: skips the stage that deals with functions and local.");
                                     Console.WriteLine(". nolinenum/noln: doesn't append the original line numbers to the outputted file, so it's less cluttered if you need to inspect it (but you can't run it because of that).");
+                                    Console.WriteLine(". erroroutput/erut: still outputs the file if the compiler errors.");
                                     break;
                                 case "compileinfo":
                                     Console.WriteLine("outputs which compile infoes are selected and which are available.");

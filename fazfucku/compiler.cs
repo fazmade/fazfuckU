@@ -20,6 +20,8 @@ namespace fazfucku
         public bool info_arbitrarysize;
         public bool includelinenumbers = true;
         public float busydelay = 0f;
+        public bool erroroutput = true;
+        private int debugworkline;
         public string compile()
         {
             try
@@ -59,6 +61,15 @@ namespace fazfucku
             catch (Exception e)
             {
                 Console.WriteLine("compiler: " + e.ToString());
+                if (debugworkline != -1)
+                {
+                    if (lines.Count < debugworkline)
+                        Console.WriteLine("working line " + debugworkline);
+                    else
+                        Console.WriteLine("working line " + debugworkline + " file line " + (lines[debugworkline].originallineid+1));
+                }
+                if (erroroutput)
+                    return outputfile();
                 return string.Empty;
             }
         }
@@ -66,6 +77,7 @@ namespace fazfucku
         {
             Stopwatch timer = new Stopwatch();
             Console.WriteLine("compiler: " + printname);
+            debugworkline = -1;
             timer.Start();
             stagefunction();
             timer.Stop();
@@ -193,7 +205,7 @@ namespace fazfucku
                         {
                             poptoken();
                         }
-                        else if (curchar == '(' || curchar == ')' || curchar == ',' || curchar == '=' || curchar == '[' || curchar == ']' || curchar == '¶')
+                        else if (curchar == '(' || curchar == ')' || curchar == ',' || curchar == '=' || curchar == '[' || curchar == ']' || curchar == '¶' || curchar == '→')
                         {
                             poptoken();
                             workingtoken = curchar.ToString();
@@ -254,6 +266,7 @@ namespace fazfucku
         {
             for (int i = 0; i < lines.Count; i++)
             {
+                debugworkline = i;
                 linetype ligmaballs = getlinetype(lines[i].pieces);
                 lines[i].type = ligmaballs;
                 if (ligmaballs == linetype.broken)
@@ -292,6 +305,8 @@ namespace fazfucku
                 return linetype.definationfunc;
             if (daline[0] == "¶")
                 return linetype.markerlabel;
+            if (blockfunctions.Contains(daline[0]))
+                return linetype.blockfunc;
             if (daline[1] == ",")
                 return getlinetype(daline.GetRange(2, daline.Count - 2));
             if (daline[1] == "=")
@@ -314,8 +329,6 @@ namespace fazfucku
                 return linetype.function;
             if (daline[1] == "⟨")
             {
-                if (blockfunctions.Contains(daline[0]))
-                    return linetype.blockfunc;
                 if (daline.Count > 4)
                     return linetype.boolfunctionwarg;
                 return linetype.boolfunction;
@@ -336,6 +349,7 @@ namespace fazfucku
         {
             for (int i = 0; i < lines.Count; i++)
             {
+                debugworkline = i;
                 bool iscustomfunc = false;
                 string functionname = null;
                 List<string> parameters = new List<string>();
@@ -355,7 +369,7 @@ namespace fazfucku
                         break;
                     case linetype.functionset:
                         {
-                            List<string> piecesclone = lines[i].pieces;
+                            List<string> piecesclone = new List<string>(lines[i].pieces);
                             piecesclone.RemoveAll(commaer);
                             int variablecount = piecesclone.IndexOf("=");
                             setvar = piecesclone.GetRange(0, variablecount);
@@ -398,6 +412,7 @@ namespace fazfucku
         {
             for (int i = 0; i < lines.Count; i++)
             {
+                debugworkline = i;
                 switch (lines[i].type)
                 {
                     case linetype.theresNOTHING:
@@ -413,6 +428,7 @@ namespace fazfucku
                         break;
                     case linetype.functionset:
                         {
+                            //Console.WriteLine(string.Join(" ", lines[i].pieces));
                             lines[i].pieces.RemoveAll(commaer);
                             int variablecount = lines[i].pieces.IndexOf("=");
                             List<string> setvar = lines[i].pieces.GetRange(0, variablecount);
@@ -500,6 +516,52 @@ namespace fazfucku
                                 lines[i].pieces = new List<string> { "connection" };
                                 break;
                             case "local":
+                                int lineid = lines[i].originallineid;
+                                List<string> localvars = new List<string>();
+                                List<string> initialvalues = new List<string>();
+                                List<string> popvars = new List<string>();
+                                bool poop = false;
+                                string last = ",";
+                                for (int j = 2; j < lines[i].pieces.Count-1; j++)
+                                {
+                                    if (last == ",")
+                                    {
+                                        localvars.Add(lines[i].pieces[j]);
+                                        initialvalues.Add("NUT");
+                                        popvars.Add("_");
+                                    }
+                                    else if (last == "=")
+                                        initialvalues[initialvalues.Count-1] = lines[i].pieces[j];
+                                    else if (last == "→")
+                                    {
+                                        poop = true;
+                                        popvars[popvars.Count - 1] = lines[i].pieces[j];
+                                    }
+                                    j++;
+                                    last = lines[i].pieces[j];
+                                }
+                                List<string> dewline = new List<string> { "fstk_add" };
+                                dewline.AddRange(initialvalues);
+                                lines.Insert(i, new lineinfo(lineid, linetype.fazfuck, dewline));
+                                i++;
+                                dewline = new List<string>();
+                                dewline.AddRange(localvars);
+                                dewline.Add("internal rename funcstack");
+                                dewline.Reverse();
+                                lines.Insert(i, new lineinfo(lineid, linetype.fazfuck, dewline));
+                                i++; //go to local()
+                                lines[i].pieces = new List<string> { "section" };
+                                int skipline = skipindentation(i+1, 0)+1;
+                                if (poop)
+                                {
+                                    dewline = new List<string>();
+                                    dewline.AddRange(popvars);
+                                    dewline.Add("fstk_pop");
+                                    dewline.Reverse();
+                                }
+                                else
+                                    dewline = new List<string>() { "fstk_discard", "L" + popvars.Count };
+                                lines.Insert(skipline, new lineinfo(lineid, linetype.fazfuck, dewline));
                                 break;
                         }
                         break;
@@ -698,8 +760,10 @@ namespace fazfucku
             List<string> variablestack = new List<string>();
             int discardamount = 0;
             int indentation = 0;
+            bool infunction = false;
             for (int i = 0; i < lines.Count; i++)
             {
+                debugworkline = i;
                 if (lines[i].type == linetype.definationfunc)
                 {
                     variablestack.AddRange(getpartsbetween(lines[i].pieces, "[", "]"));
@@ -708,6 +772,7 @@ namespace fazfucku
                     variablestack.AddRange(paramaters);
                     variablestack.Add("THIS IS THE PLACEHOLDER FOR HWEERE THE RETURN ID GOES");
                     variablestack.Reverse();
+                    infunction = true;
                 }
                 else if (lines[i].pieces[0] == "return")
                 {
@@ -718,7 +783,7 @@ namespace fazfucku
                 else if (lines[i].pieces[0] == "}")
                 {
                     indentation--;
-                    if (indentation == 0) //we have exit! function!
+                    if (indentation == 0 && infunction) //we have exit! function!
                     {
                         variablestack.Clear();
                         discardamount = 0;
@@ -728,8 +793,8 @@ namespace fazfucku
                 {
                     int watchoutitschanging = 0;
                     if (lines[i].pieces[0] == "fstk_discard")
-                        variablestack.RemoveRange(0, int.Parse(lines[i].pieces[1]));
-                    if (lines[i].pieces[0] == "fstk_add")
+                        variablestack.RemoveRange(0, int.Parse(lines[i].pieces[1].Substring(1)));
+                    else if (lines[i].pieces[0] == "fstk_add")
                         watchoutitschanging = 1;
                     else if (lines[i].pieces[0] == "fstk_pop")
                         watchoutitschanging = 2;
@@ -776,6 +841,7 @@ namespace fazfucku
             int indentation = 0;
             for (int i = 0; i < lines.Count; i++)
             {
+                debugworkline = i;
                 if (lines[i].pieces[0] == "section")
                 {
                     lines[i].markers.Add(new marker(markertype.start, indentation));
@@ -835,6 +901,7 @@ namespace fazfucku
         {
             for (int i = 0; i < lines.Count; i++)
             {
+                debugworkline = i;
                 if (lines[i].type == linetype.definationfunc || lines[i].type == linetype.blockfunc || lines[i].pieces[0] == "{" || lines[i].pieces[0] == "}")
                 {
                     removeline(i);
@@ -860,6 +927,7 @@ namespace fazfucku
         {
             for (int i = 0; i < lines.Count; i++)
             {
+                debugworkline = i;
                 if (lines[i].markers.Count > 0)
                 {
                     foreach (marker da_mark in lines[i].markers)
@@ -880,6 +948,7 @@ namespace fazfucku
         {
             for (int i = 0; i < lines.Count; i++)
             {
+                debugworkline = i;
                 for (int j = 0; j < lines[i].pieces.Count; j++)
                 {
                     string token = lines[i].pieces[j];
@@ -975,6 +1044,7 @@ namespace fazfucku
         {
             for (int i = 0; i < lines.Count; i++)
             {
+                debugworkline = i;
                 string functio = lines[i].pieces[0];
                 if (functio == "math")
                 {

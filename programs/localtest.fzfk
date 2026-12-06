@@ -1,9 +1,14 @@
-textone = cons_gtline
-local (localnovalue,localwithvaluewowe=textone)
+textone = console_getline()
+texttwo = console_getline()
+local (localnovalue, localwithvaluewowe=textone, localthatipopout→poppedvalue, allofthem=texttwo→agag)
 {
-	localnovalue = cons_gtline
+	localnovalue = console_getline()
+	print("---")
+	localthatipopout = string_join(localnovalue, localwithvaluewowe)
 	localwithvaluewowe = string_upper(localwithvaluewowe)
 	print(localnovalue)
 	print(localwithvaluewowe)
 }
+print(poppedvalue)
+print(agag)
 release
