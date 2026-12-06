@@ -1,0 +1,19 @@
+number = 5
+print("count it:")
+print(number)
+countdown[number](1)
+number = 12
+print("count it:")
+print(number)
+countdown[number](2)
+release
+
+func countdown[ofthepisser](amount)
+{
+	(ofthepisser - amount)
+	print(ofthepisser)
+	console_checkescape
+	if ⟨ofthepisser > 0⟩
+		countdown[ofthepisser](amount)
+	return
+}

@@ -16,6 +16,7 @@ namespace fazfucku
         public string prematureoutput = string.Empty;
         public bool nofunctions;
         public bool info_fstk_popremoveafterset;
+        public bool info_fstk_addafterset;
         public bool info_arbitrarysize;
         public bool includelinenumbers = true;
         public float busydelay = 0f;
@@ -499,7 +500,6 @@ namespace fazfucku
                                 lines[i].pieces = new List<string> { "connection" };
                                 break;
                             case "local":
-                                lines.Insert(i + 2, new lineinfo(lines[i].originallineid, linetype.fazfuck, parsecond(lines[i].pieces[2], "B")));
                                 break;
                         }
                         break;
@@ -526,13 +526,16 @@ namespace fazfucku
                         for (int j = 0; j < setcount; j++)
                             newline.Add("NUT");
                         newline.AddRange(outvars);
-                        newline.Add("$@+2");
                         newline.AddRange(parameters);
+                        newline.Add("$@+2");
                         lines.Insert(i+1, new lineinfo(originalid, linetype.fazfuck, newline));
                         removeline(i);
                         i++;
 
                         lines.Insert(i, new lineinfo(originalid, linetype.fazfuck, new List<string> { "goto", "@u" + linepieces[0] }));
+                        i++;
+
+                        lines.Insert(i, new lineinfo(originalid, linetype.fazfuck, new List<string> { "internal discard funcstack", (parameters.Count + 1).ToString() }));
                         i++;
 
                         if (setcount != 0 || outcount != 0)
@@ -697,17 +700,15 @@ namespace fazfucku
                 if (lines[i].type == linetype.definationfunc)
                 {
                     variablestack.AddRange(getpartsbetween(lines[i].pieces, "[", "]"));
-                    variablestack.Add("THIS IS THE PLACEHOLDER FOR HWEERE THE RETURN ID GOES");
                     List<string> paramaters = getpartsbetween(lines[i].pieces, "(", ")");
                     discardamount = paramaters.Count;
                     variablestack.AddRange(paramaters);
+                    variablestack.Add("THIS IS THE PLACEHOLDER FOR HWEERE THE RETURN ID GOES");
                     variablestack.Reverse();
                 }
                 else if (lines[i].pieces[0] == "return")
                 {
-                    lines[i].pieces = new List<string> { "fstk_discard", "L" + discardamount.ToString() };
-                    lines.Insert(i + 1, new lineinfo(lines[i].originallineid, linetype.fazfuck, new List<string> { "fstk_popgoto" }));
-                    i++;
+                    lines[i].pieces = new List<string> { "fstk_popdiscardgoto", "L" + discardamount.ToString() };
                 }
                 else if (lines[i].pieces[0] == "{")
                     indentation++;
@@ -735,17 +736,27 @@ namespace fazfucku
                         {
                             variablestack[gay - 1] = lines[i].pieces[gay];
                         }
+                        removeline(i);
+                        i--;
+                    }
+                    else if (lines[i].pieces[0] == "internal discard funcstack")
+                    {
+                        variablestack.RemoveRange(0, int.Parse(lines[i].pieces[1]));
+                        removeline(i);
+                        i--;
                     }
                     for (int j = 1; j < lines[i].pieces.Count; j++)
                     {
-                        if (watchoutitschanging == 2 && !info_fstk_popremoveafterset)
+                        if (watchoutitschanging == 1 && !info_fstk_addafterset)
+                            variablestack.Insert(0, "i'm a placeholder!");
+                        else if (watchoutitschanging == 2 && !info_fstk_popremoveafterset)
                             variablestack.RemoveAt(0);
 
                         int pindex = variablestack.IndexOf(lines[i].pieces[j]);
                         if (pindex != -1)
                             lines[i].pieces[j] = "S" + pindex;
 
-                        if (watchoutitschanging == 1)
+                        if (watchoutitschanging == 1 && info_fstk_addafterset)
                             variablestack.Insert(0, "i'm a placeholder!");
                         else if (watchoutitschanging == 2 && info_fstk_popremoveafterset)
                             variablestack.RemoveAt(0);
@@ -811,7 +822,7 @@ namespace fazfucku
                 if (curindent == offset)
                     return i;
             }
-            doerror("cannot skip indentation with an offset of " + offset + " starting at" + lines[start].originallineid + " (" + start + ")!");
+            doerror("mismatched blocking of " + offset + " starting at" + lines[start].originallineid + " (" + start + ")!");
             return start;
         }
         #endregion
