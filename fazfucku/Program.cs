@@ -230,11 +230,17 @@ namespace fazfucku
                                                     {
                                                         switch (flag)
                                                         {
-                                                            case "fstk_popremovebeforeset":
-                                                                compilah.info_fstk_popremoveafterset = false;
+                                                            case "fstk_getdecset":
+                                                                compilah.info_fstk_popafter = false;
                                                                 break;
-                                                            case "fstk_popremoveafterset":
-                                                                compilah.info_fstk_popremoveafterset = true;
+                                                            case "fstk_getsetdec":
+                                                                compilah.info_fstk_popafter = true;
+                                                                break;
+                                                            case "fstk_incgetset":
+                                                                compilah.info_fstk_addafter = false;
+                                                                break;
+                                                            case "fstk_getincset":
+                                                                compilah.info_fstk_addafter = true;
                                                                 break;
                                                             case "fstk_staticsize":
                                                                 compilah.info_arbitrarysize = false;

@@ -15,8 +15,8 @@ namespace fazfucku
         public bool includemarkers = false;
         public string prematureoutput = string.Empty;
         public bool nofunctions;
-        public bool info_fstk_popremoveafterset;
-        public bool info_fstk_addafterset;
+        public bool info_fstk_popafter;
+        public bool info_fstk_addafter;
         public bool info_arbitrarysize;
         public bool includelinenumbers = true;
         public float busydelay = 0f;
@@ -515,6 +515,8 @@ namespace fazfucku
                         List<string> linepieces = lines[i].pieces;
                         int originalid = lines[i].originallineid;
 
+                        //get data from the line
+                        string functionname = linepieces[0];
                         int setcount = int.Parse(linepieces[1]);
                         List<string> setvars = linepieces.GetRange(4, setcount);
                         int outcount = int.Parse(linepieces[2]);
@@ -522,31 +524,32 @@ namespace fazfucku
                         int parcount = int.Parse(linepieces[3]);
                         List<string> parameters = linepieces.GetRange(4 + setcount + outcount, parcount);
 
+                        //remove it cuz we don't need it anymore
+                        removeline(i);
+
                         List<string> newline = new List<string> { "fstk_add" };
                         for (int j = 0; j < setcount; j++)
                             newline.Add("NUT");
                         newline.AddRange(outvars);
                         newline.AddRange(parameters);
                         newline.Add("$@+2");
-                        lines.Insert(i+1, new lineinfo(originalid, linetype.fazfuck, newline));
-                        removeline(i);
-                        i++;
+                        lines.Insert(i, new lineinfo(originalid, linetype.fazfuck, newline));
 
-                        lines.Insert(i, new lineinfo(originalid, linetype.fazfuck, new List<string> { "goto", "@u" + linepieces[0] }));
-                        i++;
+                        i++; //goto next line to add another after
+                        lines.Insert(i, new lineinfo(originalid, linetype.fazfuck, new List<string> { "goto", "@u" + functionname }));
 
+                        i++; //goto next line to add another after
                         lines.Insert(i, new lineinfo(originalid, linetype.fazfuck, new List<string> { "internal discard funcstack", (parameters.Count + 1).ToString() }));
-                        i++;
 
                         if (setcount != 0 || outcount != 0)
                         {
+                            i++; //goto next line to add another after
                             newline = new List<string>();
                             newline.AddRange(setvars);
                             newline.AddRange(outvars);
                             newline.Add("fstk_pop");
                             newline.Reverse();
                             lines.Insert(i, new lineinfo(originalid, linetype.fazfuck, newline));
-                            i++;
                         }
                         break;
                 }
@@ -747,18 +750,18 @@ namespace fazfucku
                     }
                     for (int j = 1; j < lines[i].pieces.Count; j++)
                     {
-                        if (watchoutitschanging == 1 && !info_fstk_addafterset)
+                        if (watchoutitschanging == 1 && !info_fstk_addafter)
                             variablestack.Insert(0, "i'm a placeholder!");
-                        else if (watchoutitschanging == 2 && !info_fstk_popremoveafterset)
+                        else if (watchoutitschanging == 2 && !info_fstk_popafter)
                             variablestack.RemoveAt(0);
 
                         int pindex = variablestack.IndexOf(lines[i].pieces[j]);
                         if (pindex != -1)
                             lines[i].pieces[j] = "S" + pindex;
 
-                        if (watchoutitschanging == 1 && info_fstk_addafterset)
+                        if (watchoutitschanging == 1 && info_fstk_addafter)
                             variablestack.Insert(0, "i'm a placeholder!");
-                        else if (watchoutitschanging == 2 && info_fstk_popremoveafterset)
+                        else if (watchoutitschanging == 2 && info_fstk_popafter)
                             variablestack.RemoveAt(0);
                     }
                 }
@@ -889,6 +892,8 @@ namespace fazfucku
                         lines[i].pieces[j] = "T";
                     else if (token == "false")
                         lines[i].pieces[j] = "F";
+                    else if (token == "nuthing")
+                        lines[i].pieces[j] = "NUT";
                     else if (token.StartsWith("@") || token.StartsWith("$@"))
                     {
                         bool numappendix = false;
@@ -997,7 +1002,8 @@ namespace fazfucku
                 thebuilder.Append(string.Join("|", lijn.pieces));
                 if (includemarkers && lijn.markers.Count > 0)
                     thebuilder.Append(string.Join("<", lijn.markers));
-                thebuilder.Append("|" + (lijn.originallineid+1));
+                if (includelinenumbers)
+                    thebuilder.Append("|" + (lijn.originallineid+1));
                 thebuilder.AppendLine();
             }
             return thebuilder.ToString().TrimEnd('\n').TrimEnd('\r');

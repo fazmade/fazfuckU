@@ -1,5 +1,5 @@
 flags
-fstk_popremoveafterset
+fstk_getincset fstk_getsetdec
 
 function shorthands
 console_getline cons_gtline
